@@ -12,7 +12,7 @@ Small, working programs where [Skylos](https://github.com/duriantaco/skylos) rep
 | `1405_same_named_methods_exclude/` | `rows` (on Csv and Xls), when `--exclude` turns off the reachability pass | `--no-grep-verify --exclude legacy` | [#1405](https://github.com/duriantaco/skylos/issues/1405) |
 | `1406_underscore_class/` | `replay` and `_handle` (on _Replayer), a class whose name starts with an underscore | `--no-grep-verify --exclude legacy`, generated `data.py` | [#1406](https://github.com/duriantaco/skylos/issues/1406) |
 | `1407_factory_step_limit/` | `rows` (on Csv and Xls), called on an object returned by a factory | `--no-grep-verify --exclude legacy`, generated `data.py` | [#1407](https://github.com/duriantaco/skylos/issues/1407) |
-| `celery_app/` | `app`, which `celery -A proj` finds by name | | not filed |
+| `celery_app/` | `app`, which `celery -A proj` finds by name | | [#1410](https://github.com/duriantaco/skylos/issues/1410) |
 
 Every case also has a `never_called` function that really is unused and must be reported. It shows that the scan worked.
 
