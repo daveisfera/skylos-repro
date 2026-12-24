@@ -1,54 +1,41 @@
-# Skylos false-positive reproducer
+# Skylos false-positive reproducers
 
-Minimal fixtures shaped like **working large Django app patterns**. See [`upstream-fp-reproducers.md`](upstream-fp-reproducers.md) for gaps that remain after [#1056](https://github.com/duriantaco/skylos/issues/1056) / [#1068](https://github.com/duriantaco/skylos/pull/1068) / [#1072](https://github.com/duriantaco/skylos/pull/1072).
+Small, working programs where [Skylos](https://github.com/duriantaco/skylos) reports live code as unused. Only problems that still happen in **5.13.0** are kept here; earlier cases are in the git history.
 
-Upstream tracking: [#1056](https://github.com/duriantaco/skylos/issues/1056).  
-Agent brief for analyzer fixes: [`AGENT_FIX_BRIEF.md`](AGENT_FIX_BRIEF.md).
+| Case | Wrongly reported | Extra flags | Issue |
+|------|------------------|-------------|-------|
+| `1400_nested_function_import/` | import `Loader`, used only by a nested function defined above the import | | [#1400](https://github.com/duriantaco/skylos/issues/1400) |
+| `1401_suppressed_caller/` | `is_known` and `helper`, called only by a DRF `@action` method and a `# skylos: ignore` function | | [#1401](https://github.com/duriantaco/skylos/issues/1401) |
+| `1402_middleware_process_exception/` | `process_exception` (on ErrorMiddleware), a class listed in `MIDDLEWARE` without `MiddlewareMixin` | | [#1402](https://github.com/duriantaco/skylos/issues/1402) |
+| `1403_local_named_like_method/` | `dates` (on Client), called as `dates = client.dates()` | | [#1403](https://github.com/duriantaco/skylos/issues/1403) |
+| `1404_nested_serializer_field/` | `history`, a DRF serializer field whose `Meta.fields` extends the parent's | | [#1404](https://github.com/duriantaco/skylos/issues/1404) |
+| `1405_same_named_methods_exclude/` | `rows` (on Csv and Xls), when `--exclude` turns off the reachability pass | `--no-grep-verify --exclude legacy` | [#1405](https://github.com/duriantaco/skylos/issues/1405) |
+| `1406_underscore_class/` | `replay` and `_handle` (on _Replayer), a class whose name starts with an underscore | `--no-grep-verify --exclude legacy`, generated `data.py` | [#1406](https://github.com/duriantaco/skylos/issues/1406) |
+| `1407_factory_step_limit/` | `rows` (on Csv and Xls), called on an object returned by a factory | `--no-grep-verify --exclude legacy`, generated `data.py` | [#1407](https://github.com/duriantaco/skylos/issues/1407) |
+| `celery_app/` | `app`, which `celery -A proj` finds by name | | not filed |
 
-**Fixture validity rule:** if a soft-key goes quiet in this repo while the matching consumer canary still FLAGs at `-c 80`, the fixture is **invalid** — harden the extract (do not claim fixed).
-
-> Doc note: do not write `ClassName.method` forms for canaries in markdown here — skylos rescues those as `documented_public_api` and invalidates the provider fixture.
-
-## Verified (2026-10-24) — literal extracts
-
-| Build | How |
-|-------|-----|
-| Released 5.0.0 | `./run.sh 5.0.0-python3.11` or `skylos . -c 80 --format concise` |
-| PR under test | install that checkout editable, then same scan |
-
-### Tier-1 canaries that must FLAG on 5.0.0 (literal extracts)
-
-| Fixture | Soft-keys (FLAG) | Production shape |
-|---------|------------------|------------------|
-| `lovable_registry/` | `create_game`, `update_game`, `delete_game_safely`, `create_practice`, `get_game_form_schema`, `get_team_schedule`, `get_team_roster`, `get_user_teams` | nested registry + factory `getattr` + `type(...)` |
-| `checkout_phone/` | `_validate_phone` (`called_by` nested serializers, `references: 0`) | checkout views module; no `run_checks()` toy entry |
-| `django_form_field/` | `FacilityChoiceField` (class) | string-only type map; form usage commented |
-| `test_runner_settings/` | `NoDbTestRunner` | only in commented `TEST_RUNNER` on primary settings |
-| `provider_iface/` | `schedule_dates`, `division_teams`, `game_detail`, `box_score`, `play_by_play` | multi-method client; factory + pipeline call sites |
-| `mgmt_command_helpers/` | helpers after `handle` (when consumer still FLAGs that shape) | private helpers defined below `Command.handle` |
-| `test_module/` | intentional TP `UnusedHelperTests`; TestCase classes quiet once discovery works | denser `app/tests.py` layout |
-| `celery_result_backend/` | `RedisClusterBackend` on 5.0.0; must stay quiet on #1072 | `result_backend="pkg.mod:Class"` |
-
-### Also keep (regression / other shapes)
-
-| Fixture | Notes |
-|---------|-------|
-| `25_lovable_registry_factory/` | numbered twin of lovable factory extract |
-| `26_checkout_phone_serializers/` | numbered twin of checkout phone extract |
-| `21_django_receiver_signals/`, `receiver_signals/` | `@receiver` — FLAG if consumer signal canaries FLAG on the build under test |
-| `22_celery_result_backend_string/` | Celery colon backend twin |
-| `23_test_runner_secondary_settings/` | `LegacyNoDbRunner` comment-only; secondary assigns a different runner |
-| `24_management_command_helpers/` | helpers-after-handle twin |
-| `template_static_js/`, `04_django_url_converter.py`, `logging_infra/` | other #1056 / precision cases |
+Every case also has a `never_called` function that really is unused and must be reported. It shows that the scan worked.
 
 ## Run
 
 ```bash
-./run.sh                      # 4.35.0-python3.11
-./run.sh 5.0.0-python3.11     # released 5.0.0
-# PR head (example):
-#   pip install -e /path/to/skylos@branch
-#   skylos . -c 80 --format concise --no-grep-verify
+./run.sh                              # 5.13.0-python3.11, needs Docker
+./run.sh <image tag>                  # another released version
+SKYLOS=/path/to/bin/skylos ./run.sh   # a local install, such as a PR checkout
 ```
 
-Requires Docker for `./run.sh`.
+Each case is copied to a temporary folder and scanned there with `skylos . -c 80` plus its extra flags. Don't scan the repo root: the cases reuse file and class names, which changes the results.
+
+For each symbol the script prints:
+
+- `FALSE POSITIVE`: still wrongly reported.
+- `NOT REPORTED`: no longer reported, so the case can probably be removed.
+- `INVALID`: `never_called` wasn't reported, so the scan can't be trusted.
+
+The script generates a 60 KB `data.py` for #1406 and #1407. Its 30,000 list items push the project past a 50,000-step limit in Skylos, which otherwise keeps these methods. #1406 describes a 1,100,000-item file without `--exclude`; the smaller file plus `--exclude legacy` shows the same bug faster.
+
+## Adding a case
+
+- The program must run and really use the reported symbol. Use the real Django, DRF or Celery, not stand-ins.
+- Include a `never_called` function and add the case to `run.sh`.
+- Remove the case once a release fixes it.
