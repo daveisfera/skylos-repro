@@ -13,9 +13,9 @@ Small, working programs where [Skylos](https://github.com/duriantaco/skylos) rep
 | `1406_underscore_class/` | `replay` and `_handle` (on _Replayer), a class whose name starts with an underscore | `--no-grep-verify --exclude legacy`, generated `data.py` | [#1406](https://github.com/duriantaco/skylos/issues/1406) |
 | `1407_factory_step_limit/` | `rows` (on Csv and Xls), called on an object returned by a factory | `--no-grep-verify --exclude legacy`, generated `data.py` | [#1407](https://github.com/duriantaco/skylos/issues/1407) |
 | `celery_app/` | `app`, which `celery -A proj` finds by name | | [#1410](https://github.com/duriantaco/skylos/issues/1410) |
-| `model_method_caller/` | `total_with_tax`, called only by a model method that runs on `Order.objects.get()` | `--no-grep-verify` | |
-| `inherited_same_name/` | `_load` (on PlayerData and TeamData), called as `self._load()` in subclasses | `--no-grep-verify` | |
-| `method_returns_class/` | `rows` (on Csv and Xls), when a method picks the class and the returned list is passed on | `--no-grep-verify` | |
+| `model_method_caller/` | `total_with_tax`, called only by a model method that runs on `Order.objects.get()` | `--no-grep-verify` | [#1448](https://github.com/duriantaco/skylos/issues/1448) |
+| `inherited_same_name/` | `_load` (on PlayerData and TeamData), called as `self._load()` in subclasses | `--no-grep-verify` | [#1449](https://github.com/duriantaco/skylos/issues/1449) |
+| `method_returns_class/` | `rows` (on Csv and Xls), when a method picks the class and the returned list is passed on | `--no-grep-verify` | [#1450](https://github.com/duriantaco/skylos/issues/1450) |
 
 Every case also has a `never_called` function that really is unused and must be reported. It shows that the scan worked.
 
