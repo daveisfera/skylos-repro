@@ -58,6 +58,10 @@ scan 1406_underscore_class 30000 "_Replayer.replay _Replayer._handle" "_Replayer
 scan 1407_factory_step_limit 30000 "Csv.rows Xls.rows" "Xls.never_called" --no-grep-verify --exclude legacy &
 scan celery_app 0 "app" "never_called" &
 wait
+scan model_method_caller 0 "total_with_tax" "never_called" --no-grep-verify &
+scan inherited_same_name 0 "PlayerData._load TeamData._load" "TeamData.never_called" --no-grep-verify &
+scan method_returns_class 0 "Csv.rows Xls.rows" "Xls.never_called" --no-grep-verify &
+wait
 
 cat "$WORK"/*.log
 if grep -qE '^  (INVALID|NOT REPORTED)' "$WORK"/*.log; then
